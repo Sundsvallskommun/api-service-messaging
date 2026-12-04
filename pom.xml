@@ -200,7 +200,7 @@
 							<goal>generate</goal>
 						</goals>
 						<configuration>
-							<inputSpec>${project.basedir}/src/main/resources/integrations/digital-mail-sender-4.1.yml</inputSpec>
+							<inputSpec>${project.basedir}/src/main/resources/integrations/digital-mail-sender-5.0.yml</inputSpec>
 							<configOptions>
 								<modelPackage>generated.se.sundsvall.digitalmailsender</modelPackage>
 							</configOptions>
