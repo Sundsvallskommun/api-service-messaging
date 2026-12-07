@@ -5,9 +5,9 @@ info:
   license:
     name: MIT License
     url: https://opensource.org/licenses/MIT
-  version: "7.12"
+  version: "8.0"
 servers:
-- url: http://localhost:64409
+- url: http://localhost:64067
   description: Generated server url
 paths:
   /{municipalityId}/{organizationNumber}/mailboxes:
@@ -1790,16 +1790,16 @@ components:
     Problem:
       type: object
       properties:
-        title:
-          type: string
-        detail:
-          type: string
         instance:
           type: string
           format: uri
         type:
           type: string
           format: uri
+        title:
+          type: string
+        detail:
+          type: string
         status:
           type: integer
           format: int32
@@ -2551,8 +2551,8 @@ components:
         emailAddress:
           type: string
           format: email
-          description: Recipient e-mail address. Deprecated, use 'recipients' instead
           deprecated: true
+          description: "Recipient e-mail address. Deprecated, use 'recipients' instead"
         recipients:
           type: array
           items:
@@ -2694,11 +2694,12 @@ components:
           description: The invoice amount
           examples:
           - 123.45
-          exclusiveMinimum: 0
+          minimum: 1
         dueDate:
           type: string
           format: date
-          description: The invoice due date
+          description: "The invoice due date, must be a future date when the type\
+            \ is INVOICE"
           examples:
           - 2023-10-09
         paymentReferenceType:
@@ -2712,7 +2713,7 @@ components:
           examples:
           - "426523791"
           maxLength: 25
-          minLength: 1
+          minLength: 0
         accountType:
           type: string
           enum:
@@ -2775,10 +2776,9 @@ components:
           - INVOICE
           - REMINDER
         subject:
-          type:
-          - string
-          - "null"
+          type: string
           description: Subject
+          minLength: 1
         reference:
           type: string
           description: Invoice reference
@@ -2795,9 +2795,12 @@ components:
           description: Files
           items:
             $ref: "#/components/schemas/DigitalInvoiceFile"
+          minItems: 1
       required:
       - details
+      - files
       - party
+      - subject
       - type
     ConstraintViolationProblem:
       type: object
@@ -2814,11 +2817,11 @@ components:
             $ref: "#/components/schemas/Violation"
         title:
           type: string
-        detail:
-          type: string
         instance:
           type: string
           format: uri
+        detail:
+          type: string
     Violation:
       type: object
       properties:
