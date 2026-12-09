@@ -1,5 +1,7 @@
 package se.sundsvall.messaging.api;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -246,9 +248,9 @@ class MessageResourceDigitalInvoiceFailureTest {
 
 	@ParameterizedTest
 	@ValueSource(floats = {
-		0.0f, -12.34f
+		0.0f, 0.5f, -12.34f
 	})
-	void shouldFailWithDetailsWithNonPositiveAmount(final float amount) {
+	void shouldFailWithDetailsWithAmountLessThanOne(final float amount) {
 		// Arrange
 		final var request = validRequest.withDetails(validRequest.details().withAmount(amount));
 
@@ -268,7 +270,7 @@ class MessageResourceDigitalInvoiceFailureTest {
 		assertThat(response).isNotNull();
 		assertThat(response.getViolations())
 			.extracting(Violation::field, Violation::message)
-			.containsExactly(tuple("details.amount", "must be greater than 0"));
+			.containsExactly(tuple("details.amount", "must be greater than or equal to 1"));
 
 		verifyNoInteractions(mockMessageService, mockEventDispatcher);
 	}
@@ -489,6 +491,117 @@ class MessageResourceDigitalInvoiceFailureTest {
 		assertThat(response.getViolations())
 			.extracting(Violation::field, Violation::message)
 			.containsExactly(tuple("files[0].filename", "must not be blank"));
+
+		verifyNoInteractions(mockMessageService, mockEventDispatcher);
+	}
+
+	@Test
+	void shouldFailWithDetailsTooLongPaymentReference() {
+		// Arrange
+		final var request = validRequest.withDetails(validRequest.details().withPaymentReference("a".repeat(26)));
+
+		// Act
+		final var response = webTestClient.post()
+			.uri(URL)
+			.contentType(APPLICATION_JSON)
+			.bodyValue(request)
+			.exchange()
+			.expectStatus().isBadRequest()
+			.expectHeader().contentType(APPLICATION_PROBLEM_JSON)
+			.expectBody(ConstraintViolationProblem.class)
+			.returnResult()
+			.getResponseBody();
+
+		// Assert & verify
+		assertThat(response).isNotNull();
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("details.paymentReference", "size must be between 0 and 25"));
+
+		verifyNoInteractions(mockMessageService, mockEventDispatcher);
+	}
+
+	@ParameterizedTest
+	@ValueSource(longs = {
+		0, -1
+	})
+	void shouldFailWithInvoiceDueDateNotInFuture(final long daysFromToday) {
+		// Arrange
+		final var dueDate = LocalDate.now(ZoneId.of("Europe/Stockholm")).plusDays(daysFromToday);
+		final var request = validRequest.withDetails(validRequest.details().withDueDate(dueDate));
+
+		// Act
+		final var response = webTestClient.post()
+			.uri(URL)
+			.contentType(APPLICATION_JSON)
+			.bodyValue(request)
+			.exchange()
+			.expectStatus().isBadRequest()
+			.expectHeader().contentType(APPLICATION_PROBLEM_JSON)
+			.expectBody(ConstraintViolationProblem.class)
+			.returnResult()
+			.getResponseBody();
+
+		// Assert & verify
+		assertThat(response).isNotNull();
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("details.dueDate", "Due date must be a future date for an invoice"));
+
+		verifyNoInteractions(mockMessageService, mockEventDispatcher);
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	void shouldFailWithNullOrEmptyFiles(final List<DigitalInvoiceRequest.File> files) {
+		// Arrange
+		final var request = validRequest.withFiles(files);
+
+		// Act
+		final var response = webTestClient.post()
+			.uri(URL)
+			.contentType(APPLICATION_JSON)
+			.bodyValue(request)
+			.exchange()
+			.expectStatus().isBadRequest()
+			.expectHeader().contentType(APPLICATION_PROBLEM_JSON)
+			.expectBody(ConstraintViolationProblem.class)
+			.returnResult()
+			.getResponseBody();
+
+		// Assert & verify
+		assertThat(response).isNotNull();
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("files", "must not be empty"));
+
+		verifyNoInteractions(mockMessageService, mockEventDispatcher);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = " ")
+	@NullAndEmptySource
+	void shouldFailWithInvalidSubject(final String subject) {
+		// Arrange
+		final var request = validRequest.withSubject(subject);
+
+		// Act
+		final var response = webTestClient.post()
+			.uri(URL)
+			.contentType(APPLICATION_JSON)
+			.bodyValue(request)
+			.exchange()
+			.expectStatus().isBadRequest()
+			.expectHeader().contentType(APPLICATION_PROBLEM_JSON)
+			.expectBody(ConstraintViolationProblem.class)
+			.returnResult()
+			.getResponseBody();
+
+		// Assert & verify
+		assertThat(response).isNotNull();
+		assertThat(response.getViolations())
+			.extracting(Violation::field, Violation::message)
+			.containsExactly(tuple("subject", "must not be blank"));
 
 		verifyNoInteractions(mockMessageService, mockEventDispatcher);
 	}

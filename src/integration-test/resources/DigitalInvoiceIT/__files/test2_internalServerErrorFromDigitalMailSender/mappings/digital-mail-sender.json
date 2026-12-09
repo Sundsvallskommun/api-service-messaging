@@ -16,7 +16,7 @@
 					"reference": "12345",
 					"details": {
 						"amount": 12.5,
-						"dueDate": "2023-11-30",
+						"dueDate": "2099-12-31",
 						"paymentReferenceType": "SE_OCR",
 						"paymentReference": "8719827398",
 						"accountType": "BANKGIRO",

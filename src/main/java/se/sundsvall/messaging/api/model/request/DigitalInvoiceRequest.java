@@ -3,9 +3,11 @@ package se.sundsvall.messaging.api.model.request;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.Builder;
@@ -13,6 +15,7 @@ import lombok.With;
 import se.sundsvall.dept44.common.validators.annotation.OneOf;
 import se.sundsvall.dept44.common.validators.annotation.ValidBase64;
 import se.sundsvall.dept44.common.validators.annotation.ValidUuid;
+import se.sundsvall.messaging.api.validation.ValidDigitalInvoiceDueDate;
 import se.sundsvall.messaging.model.AccountType;
 import se.sundsvall.messaging.model.ExternalReference;
 import se.sundsvall.messaging.model.InvoiceType;
@@ -23,15 +26,14 @@ import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
 
 @With
 @Builder(setterPrefix = "with")
+@ValidDigitalInvoiceDueDate
 public record DigitalInvoiceRequest(
 
 	@Valid @NotNull @Schema(description = "Party", requiredMode = REQUIRED) Party party,
 
 	@NotNull @Schema(description = "Invoice type", requiredMode = REQUIRED) InvoiceType type,
 
-	@Schema(description = "Subject", types = {
-		"string", "null"
-	}) String subject,
+	@NotBlank @Schema(description = "Subject", requiredMode = REQUIRED) String subject,
 
 	@Schema(description = "Invoice reference", examples = "Faktura #12345") String reference,
 
@@ -43,7 +45,7 @@ public record DigitalInvoiceRequest(
 
 	@Schema(description = "Issuer of request", examples = "user123", hidden = true) @JsonIgnore String issuer,
 
-	@Schema(description = "Files") List<@Valid File> files,
+	@NotEmpty @Schema(description = "Files", requiredMode = REQUIRED) List<@Valid File> files,
 
 	@Schema(description = "Municipality Id", hidden = true) @JsonIgnore String municipalityId) {
 
@@ -62,13 +64,13 @@ public record DigitalInvoiceRequest(
 	@Schema(description = "Invoice details")
 	public record Details(
 
-		@NotNull @Positive @Schema(description = "The invoice amount", examples = "123.45", requiredMode = REQUIRED) Float amount,
+		@NotNull @DecimalMin("1") @Schema(description = "The invoice amount", examples = "123.45", requiredMode = REQUIRED) Float amount,
 
-		@NotNull @Schema(description = "The invoice due date", examples = "2023-10-09", requiredMode = REQUIRED) LocalDate dueDate,
+		@NotNull @Schema(description = "The invoice due date, must be a future date when the type is INVOICE", examples = "2023-10-09", requiredMode = REQUIRED) LocalDate dueDate,
 
 		@NotNull @Schema(requiredMode = REQUIRED) ReferenceType paymentReferenceType,
 
-		@NotBlank @Schema(description = "The payment reference number", maxLength = 25, examples = "426523791", requiredMode = REQUIRED) String paymentReference,
+		@NotBlank @Size(max = 25) @Schema(description = "The payment reference number", examples = "426523791", requiredMode = REQUIRED) String paymentReference,
 
 		@NotNull @Schema(requiredMode = REQUIRED) AccountType accountType,
 

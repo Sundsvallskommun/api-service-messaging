@@ -9,7 +9,7 @@
 	</parent>
 	<groupId>se.sundsvall.messaging</groupId>
 	<artifactId>api-service-messaging</artifactId>
-	<version>7.12</version>
+	<version>8.0</version>
 	<name>api-service-messaging</name>
 	<properties>
 		<slack-api-client.version>1.57.0</slack-api-client.version>
@@ -200,7 +200,7 @@
 							<goal>generate</goal>
 						</goals>
 						<configuration>
-							<inputSpec>${project.basedir}/src/main/resources/integrations/digital-mail-sender-4.1.yml</inputSpec>
+							<inputSpec>${project.basedir}/src/main/resources/integrations/digital-mail-sender-5.0.yml</inputSpec>
 							<configOptions>
 								<modelPackage>generated.se.sundsvall.digitalmailsender</modelPackage>
 							</configOptions>
